@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Find Your Seat</title>
+<style>
+  :root {
+    --wine: #6b1f3a;
+    --champagne: #efe2c5;
+    --black: #1f1a17;
+    --cream: #f8f3ea;
+    --gold: #b08d57;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--black);
+    background: linear-gradient(180deg, var(--cream), #f3ead8);
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 32px 20px 48px;
+  }
+  .hero {
+    text-align: center;
+    padding: 18px 0 10px;
+  }
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    color: var(--wine);
+    letter-spacing: 0.03em;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 1.08rem;
+  }
+  .search-card {
+    margin: 28px auto 24px;
+    background: rgba(255,255,255,.7);
+    border: 1px solid rgba(107,31,58,.15);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.06);
+  }
+  .search-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  input {
+    flex: 1 1 280px;
+    min-width: 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #d8c7a5;
+    font-size: 1rem;
+    outline: none;
+  }
+  input:focus {
+    border-color: var(--wine);
+    box-shadow: 0 0 0 3px rgba(107,31,58,.08);
+  }
+  button {
+    border: none;
+    border-radius: 12px;
+    background: var(--wine);
+    color: white;
+    padding: 14px 18px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  button.secondary {
+    background: #8a7a64;
+  }
+  #result {
+    margin-top: 16px;
+  }
+  .result-card {
+    background: white;
+    border-left: 6px solid var(--gold);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.05);
+  }
+  .big {
+    font-size: 1.5rem;
+    color: var(--wine);
+    margin: 6px 0 0;
+    font-weight: bold;
+  }
+  .muted {
+    color: #64584d;
+    font-size: .98rem;
+  }
+  .matches {
+    margin-top: 12px;
+    display: grid;
+    gap: 8px;
+  }
+  .match {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fffaf1;
+    border: 1px solid #eadab8;
+  }
+  details {
+    margin-top: 22px;
+    background: rgba(255,255,255,.65);
+    border-radius: 14px;
+    padding: 14px 16px;
+    border: 1px solid rgba(0,0,0,.06);
+  }
+  summary {
+    cursor: pointer;
+    font-weight: bold;
+    color: var(--wine);
+  }
+  .tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .table-card {
+    background: white;
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.04);
+    border-top: 4px solid var(--gold);
+  }
+  .table-card h3 {
+    margin: 0 0 10px;
+    color: var(--wine);
+    font-size: 1.2rem;
+  }
+  .table-card ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .footer {
+    text-align: center;
+    margin-top: 28px;
+    color: #6d6258;
+    font-size: .95rem;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Find Your Seat</h1>
+      <p>Search your name below to see your table.</p>
+    </div>
+
+    <div class="search-card">
+      <div class="search-row">
+        <input id="nameInput" type="text" placeholder="Enter your full or partial name" />
+        <button onclick="findSeat()">Search</button>
+        <button class="secondary" onclick="clearSearch()">Clear</button>
+      </div>
+      <div id="result"></div>
+    </div>
+
+    <details>
+      <summary>Show full seating list</summary>
+      <div class="tables" id="tablesContainer"></div>
+    </details>
+
+    <div class="footer">
+      If your name appears more than once, please confirm with the hosts.
+    </div>
+  </div>
+
+<script>
+const seating = {
+  "Table 01": [
+    "Denise Williamson",
+    "Silas Williamson",
+    "Andre Reeves",
+    "Lily Batha",
+    "Jerel Reeves",
+    "Cameo Reeves",
+    "Junior Reeves",
+    "Paula Kenny"
+  ],
+  "Table 02": [
+    "Opeyemi Soetan",
+    "Segun Soetan",
+    "Esther Ajetomobi",
+    "Pastor Ayo Ajetomobi",
+    "Shalom Ajetomobi",
+    "Nanelle Ajetomobi",
+    "Emmanual Afolayan",
+    "Jenely Afolayan",
+    "Olusola Omisakin"
+  ],
+  "Table 03": [
+    "Quinton Reeves",
+    "Réné",
+    "Carley Reeves",
+    "Sonia",
+    "Pat Tinsley",
+    "Jerome Tinsley",
+    "Wanda Gross",
+    "Preston Gross"
+  ],
+  "Table 04": [
+    "Chandu Visweswariah",
+    "Damien de Walque",
+    "Celine de Walque",
+    "Lewis McLean",
+    "Reinette McLean",
+    "Isla McLean",
+    "Nigel James",
+    "Neha Patwardhan",
+    "Altan"
+  ],
+  "Table 05": [
+    "Tasha Forbes",
+    "James Butler",
+    "Shanel Gross",
+    "Zyiaa Dozier",
+    "Corey Lee, JR",
+    "Tyivon Dozier",
+    "Saniya Desilva",
+    "Kali Wood",
+    "Brielle Daniels"
+  ],
+  "Table 06": [
+    "Abdelmoumine Traore",
+    "Sali",
+    "Gouri Rinwa",
+    "Ann Marie Sills",
+    "Lisa Madison",
+    "Tommie Madison",
+    "Leon Simms",
+    "Barbara Simms",
+    "Shirlene Savoy"
+  ],
+  "Table 07": [
+    "Alexis Wardlaw",
+    "Charrick Pierce",
+    "Adrienne Dever",
+    "Clara Mims",
+    "Sydney Whitfield",
+    "A Toney",
+    "James Penny",
+    "Shanicwa Penny"
+  ],
+  "Table 08": [
+    "Oluwayomi Awe",
+    "Enioluwa",
+    "Victoria Akinleye",
+    "Hephzibah Akinleye",
+    "Simi Aruwajoye",
+    "BowofOluwa Abimbola",
+    "Olawunmi Oluwalana",
+    "Ayo Oluwalana",
+    "David Oluwalana",
+    "Ayomide Oluwalana"
+  ],
+  "Table 09": [
+    "Damion Gross",
+    "Coral Gross",
+    "Michelle Hodgkins",
+    "Micheal",
+    "Tonya Atkins",
+    "Alishia Thomas",
+    "Clara Mims",
+    "Tonika Holland",
+    "Ronda Riley",
+    "Earl"
+  ],
+  "Table 10": [
+    "Abdul Sene",
+    "Salam Sene",
+    "Fontella Washington",
+    "Julia Young",
+    "Gertrude Young",
+    "Corwin Smith",
+    "Countess Cooper",
+    "Jamee Alston",
+    "Will Gross",
+    "Will + 1"
+  ],
+  "Table 11": [
+    "Florida Zozoungbo",
+    "Amrutha Manjunath",
+    "Esma Özer",
+    "Yaming Chang",
+    "Yabo Vidogbena",
+    "Precious Orji",
+    "Vicky",
+    "Eric San Miguel",
+    "Muhammed Zahid Ozturk",
+    "Nathan Meyers"
+  ],
+  "Table 12": [
+    "Adam Williamson",
+    "Joseph Neossi",
+    "Ryan Wise",
+    "Erik Coleman",
+    "Jumaane Green",
+    "Miracle Neossi",
+    "Nehemiah Neossi",
+    "Olindia Coleman"
+  ]
+};
+const entries = [
+  {
+    "name": "Denise Williamson",
+    "norm": "denise williamson",
+    "tables": [
+      "Table 01"
+    ]
+  },
+  {
+    "name": "Silas Williamson",
+    "norm": "silas williamson",
+    "tables": [
+      "Table 01"
+    ]
+  },
+  {
+    "name": "Andre Reeves",
+    "norm": "andre reeves",
+    "tables": [
+      "Table 01"
+    ]
+  },
+  {
+    "name": "Lily Batha",
+    "norm": "lily batha",
+    "tables": [
+      "Table 01"
+    ]
+  },
+  {
+    "name": "Jerel Reeves",
+    "norm": "jerel reeves",
+    "tables": [
+      "Table 01"
+    ]
+  },
+  {
+    "name": "Cameo Reeves",
+    "norm": "cameo reeves",
+    "tables": [
+      "Table 01"
+    ]
+  },
+  {
+    "name": "Junior Reeves",
+    "norm": "junior reeves",
+    "tables": [
+      "Table 01"
+    ]
+  },
+  {
+    "name": "Paula Kenny",
+    "norm": "paula kenny",
+    "tables": [
+      "Table 01"
+    ]
+  },
+  {
+    "name": "Opeyemi Soetan",
+    "norm": "opeyemi soetan",
+    "tables": [
+      "Table 02"
+    ]
+  },
+  {
+    "name": "Segun Soetan",
+    "norm": "segun soetan",
+    "tables": [
+      "Table 02"
+    ]
+  },
+  {
+    "name": "Esther Ajetomobi",
+    "norm": "esther ajetomobi",
+    "tables": [
+      "Table 02"
+    ]
+  },
+  {
+    "name": "Pastor Ayo Ajetomobi",
+    "norm": "pastor ayo ajetomobi",
+    "tables": [
+      "Table 02"
+    ]
+  },
+  {
+    "name": "Shalom Ajetomobi",
+    "norm": "shalom ajetomobi",
+    "tables": [
+      "Table 02"
+    ]
+  },
+  {
+    "name": "Nanelle Ajetomobi",
+    "norm": "nanelle ajetomobi",
+    "tables": [
+      "Table 02"
+    ]
+  },
+  {
+    "name": "Emmanual Afolayan",
+    "norm": "emmanual afolayan",
+    "tables": [
+      "Table 02"
+    ]
+  },
+  {
+    "name": "Jenely Afolayan",
+    "norm": "jenely afolayan",
+    "tables": [
+      "Table 02"
+    ]
+  },
+  {
+    "name": "Olusola Omisakin",
+    "norm": "olusola omisakin",
+    "tables": [
+      "Table 02"
+    ]
+  },
+  {
+    "name": "Quinton Reeves",
+    "norm": "quinton reeves",
+    "tables": [
+      "Table 03"
+    ]
+  },
+  {
+    "name": "Réné",
+    "norm": "rene",
+    "tables": [
+      "Table 03"
+    ]
+  },
+  {
+    "name": "Carley Reeves",
+    "norm": "carley reeves",
+    "tables": [
+      "Table 03"
+    ]
+  },
+  {
+    "name": "Sonia",
+    "norm": "sonia",
+    "tables": [
+      "Table 03"
+    ]
+  },
+  {
+    "name": "Pat Tinsley",
+    "norm": "pat tinsley",
+    "tables": [
+      "Table 03"
+    ]
+  },
+  {
+    "name": "Jerome Tinsley",
+    "norm": "jerome tinsley",
+    "tables": [
+      "Table 03"
+    ]
+  },
+  {
+    "name": "Wanda Gross",
+    "norm": "wanda gross",
+    "tables": [
+      "Table 03"
+    ]
+  },
+  {
+    "name": "Preston Gross",
+    "norm": "preston gross",
+    "tables": [
+      "Table 03"
+    ]
+  },
+  {
+    "name": "Chandu Visweswariah",
+    "norm": "chandu visweswariah",
+    "tables": [
+      "Table 04"
+    ]
+  },
+  {
+    "name": "Damien de Walque",
+    "norm": "damien de walque",
+    "tables": [
+      "Table 04"
+    ]
+  },
+  {
+    "name": "Celine de Walque",
+    "norm": "celine de walque",
+    "tables": [
+      "Table 04"
+    ]
+  },
+  {
+    "name": "Lewis McLean",
+    "norm": "lewis mclean",
+    "tables": [
+      "Table 04"
+    ]
+  },
+  {
+    "name": "Reinette McLean",
+    "norm": "reinette mclean",
+    "tables": [
+      "Table 04"
+    ]
+  },
+  {
+    "name": "Isla McLean",
+    "norm": "isla mclean",
+    "tables": [
+      "Table 04"
+    ]
+  },
+  {
+    "name": "Nigel James",
+    "norm": "nigel james",
+    "tables": [
+      "Table 04"
+    ]
+  },
+  {
+    "name": "Neha Patwardhan",
+    "norm": "neha patwardhan",
+    "tables": [
+      "Table 04"
+    ]
+  },
+  {
+    "name": "Altan",
+    "norm": "altan",
+    "tables": [
+      "Table 04"
+    ]
+  },
+  {
+    "name": "Tasha Forbes",
+    "norm": "tasha forbes",
+    "tables": [
+      "Table 05"
+    ]
+  },
+  {
+    "name": "James Butler",
+    "norm": "james butler",
+    "tables": [
+      "Table 05"
+    ]
+  },
+  {
+    "name": "Shanel Gross",
+    "norm": "shanel gross",
+    "tables": [
+      "Table 05"
+    ]
+  },
+  {
+    "name": "Zyiaa Dozier",
+    "norm": "zyiaa dozier",
+    "tables": [
+      "Table 05"
+    ]
+  },
+  {
+    "name": "Corey Lee, JR",
+    "norm": "corey lee jr",
+    "tables": [
+      "Table 05"
+    ]
+  },
+  {
+    "name": "Tyivon Dozier",
+    "norm": "tyivon dozier",
+    "tables": [
+      "Table 05"
+    ]
+  },
+  {
+    "name": "Saniya Desilva",
+    "norm": "saniya desilva",
+    "tables": [
+      "Table 05"
+    ]
+  },
+  {
+    "name": "Kali Wood",
+    "norm": "kali wood",
+    "tables": [
+      "Table 05"
+    ]
+  },
+  {
+    "name": "Brielle Daniels",
+    "norm": "brielle daniels",
+    "tables": [
+      "Table 05"
+    ]
+  },
+  {
+    "name": "Abdelmoumine Traore",
+    "norm": "abdelmoumine traore",
+    "tables": [
+      "Table 06"
+    ]
+  },
+  {
+    "name": "Sali",
+    "norm": "sali",
+    "tables": [
+      "Table 06"
+    ]
+  },
+  {
+    "name": "Gouri Rinwa",
+    "norm": "gouri rinwa",
+    "tables": [
+      "Table 06"
+    ]
+  },
+  {
+    "name": "Ann Marie Sills",
+    "norm": "ann marie sills",
+    "tables": [
+      "Table 06"
+    ]
+  },
+  {
+    "name": "Lisa Madison",
+    "norm": "lisa madison",
+    "tables": [
+      "Table 06"
+    ]
+  },
+  {
+    "name": "Tommie Madison",
+    "norm": "tommie madison",
+    "tables": [
+      "Table 06"
+    ]
+  },
+  {
+    "name": "Leon Simms",
+    "norm": "leon simms",
+    "tables": [
+      "Table 06"
+    ]
+  },
+  {
+    "name": "Barbara Simms",
+    "norm": "barbara simms",
+    "tables": [
+      "Table 06"
+    ]
+  },
+  {
+    "name": "Shirlene Savoy",
+    "norm": "shirlene savoy",
+    "tables": [
+      "Table 06"
+    ]
+  },
+  {
+    "name": "Alexis Wardlaw",
+    "norm": "alexis wardlaw",
+    "tables": [
+      "Table 07"
+    ]
+  },
+  {
+    "name": "Charrick Pierce",
+    "norm": "charrick pierce",
+    "tables": [
+      "Table 07"
+    ]
+  },
+  {
+    "name": "Adrienne Dever",
+    "norm": "adrienne dever",
+    "tables": [
+      "Table 07"
+    ]
+  },
+  {
+    "name": "Clara Mims",
+    "norm": "clara mims",
+    "tables": [
+      "Table 07",
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Sydney Whitfield",
+    "norm": "sydney whitfield",
+    "tables": [
+      "Table 07"
+    ]
+  },
+  {
+    "name": "A Toney",
+    "norm": "a toney",
+    "tables": [
+      "Table 07"
+    ]
+  },
+  {
+    "name": "James Penny",
+    "norm": "james penny",
+    "tables": [
+      "Table 07"
+    ]
+  },
+  {
+    "name": "Shanicwa Penny",
+    "norm": "shanicwa penny",
+    "tables": [
+      "Table 07"
+    ]
+  },
+  {
+    "name": "Oluwayomi Awe",
+    "norm": "oluwayomi awe",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "Enioluwa",
+    "norm": "enioluwa",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "Victoria Akinleye",
+    "norm": "victoria akinleye",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "Hephzibah Akinleye",
+    "norm": "hephzibah akinleye",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "Simi Aruwajoye",
+    "norm": "simi aruwajoye",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "BowofOluwa Abimbola",
+    "norm": "bowofoluwa abimbola",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "Olawunmi Oluwalana",
+    "norm": "olawunmi oluwalana",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "Ayo Oluwalana",
+    "norm": "ayo oluwalana",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "David Oluwalana",
+    "norm": "david oluwalana",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "Ayomide Oluwalana",
+    "norm": "ayomide oluwalana",
+    "tables": [
+      "Table 08"
+    ]
+  },
+  {
+    "name": "Damion Gross",
+    "norm": "damion gross",
+    "tables": [
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Coral Gross",
+    "norm": "coral gross",
+    "tables": [
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Michelle Hodgkins",
+    "norm": "michelle hodgkins",
+    "tables": [
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Micheal",
+    "norm": "micheal",
+    "tables": [
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Tonya Atkins",
+    "norm": "tonya atkins",
+    "tables": [
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Alishia Thomas",
+    "norm": "alishia thomas",
+    "tables": [
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Tonika Holland",
+    "norm": "tonika holland",
+    "tables": [
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Ronda Riley",
+    "norm": "ronda riley",
+    "tables": [
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Earl",
+    "norm": "earl",
+    "tables": [
+      "Table 09"
+    ]
+  },
+  {
+    "name": "Abdul Sene",
+    "norm": "abdul sene",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Salam Sene",
+    "norm": "salam sene",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Fontella Washington",
+    "norm": "fontella washington",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Julia Young",
+    "norm": "julia young",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Gertrude Young",
+    "norm": "gertrude young",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Corwin Smith",
+    "norm": "corwin smith",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Countess Cooper",
+    "norm": "countess cooper",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Jamee Alston",
+    "norm": "jamee alston",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Will Gross",
+    "norm": "will gross",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Will + 1",
+    "norm": "will 1",
+    "tables": [
+      "Table 10"
+    ]
+  },
+  {
+    "name": "Florida Zozoungbo",
+    "norm": "florida zozoungbo",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Amrutha Manjunath",
+    "norm": "amrutha manjunath",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Esma Özer",
+    "norm": "esma ozer",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Yaming Chang",
+    "norm": "yaming chang",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Yabo Vidogbena",
+    "norm": "yabo vidogbena",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Precious Orji",
+    "norm": "precious orji",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Vicky",
+    "norm": "vicky",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Eric San Miguel",
+    "norm": "eric san miguel",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Muhammed Zahid Ozturk",
+    "norm": "muhammed zahid ozturk",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Nathan Meyers",
+    "norm": "nathan meyers",
+    "tables": [
+      "Table 11"
+    ]
+  },
+  {
+    "name": "Adam Williamson",
+    "norm": "adam williamson",
+    "tables": [
+      "Table 12"
+    ]
+  },
+  {
+    "name": "Joseph Neossi",
+    "norm": "joseph neossi",
+    "tables": [
+      "Table 12"
+    ]
+  },
+  {
+    "name": "Ryan Wise",
+    "norm": "ryan wise",
+    "tables": [
+      "Table 12"
+    ]
+  },
+  {
+    "name": "Erik Coleman",
+    "norm": "erik coleman",
+    "tables": [
+      "Table 12"
+    ]
+  },
+  {
+    "name": "Jumaane Green",
+    "norm": "jumaane green",
+    "tables": [
+      "Table 12"
+    ]
+  },
+  {
+    "name": "Miracle Neossi",
+    "norm": "miracle neossi",
+    "tables": [
+      "Table 12"
+    ]
+  },
+  {
+    "name": "Nehemiah Neossi",
+    "norm": "nehemiah neossi",
+    "tables": [
+      "Table 12"
+    ]
+  },
+  {
+    "name": "Olindia Coleman",
+    "norm": "olindia coleman",
+    "tables": [
+      "Table 12"
+    ]
+  }
+];
+
+function normalize(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function findSeat() {
+  const input = document.getElementById("nameInput").value;
+  const query = normalize(input);
+  const result = document.getElementById("result");
+
+  if (!query) {
+    result.innerHTML = '<div class="result-card"><div class="muted">Please type a name to search.</div></div>';
+    return;
+  }
+
+  const exact = entries.filter(e => e.norm === query);
+  const partial = entries.filter(e => e.norm.includes(query) || query.includes(e.norm));
+  const starts = entries.filter(e => e.norm.startsWith(query));
+  const combined = [];
+  const seen = new Set();
+
+  [...exact, ...starts, ...partial].forEach(e => {
+    if (!seen.has(e.name)) {
+      seen.add(e.name);
+      combined.push(e);
+    }
+  });
+
+  if (combined.length === 0) {
+    result.innerHTML = `
+      <div class="result-card">
+        <div class="muted">No match found.</div>
+        <div style="margin-top:8px;">Try a first name, last name, or check the spelling.</div>
+      </div>
+    `;
+    return;
+  }
+
+  if (combined.length === 1) {
+    const entry = combined[0];
+    const tables = entry.tables.join(" / ");
+    result.innerHTML = `
+      <div class="result-card">
+        <div class="muted">Guest</div>
+        <div class="big">${entry.name}</div>
+        <div style="margin-top:10px;" class="muted">Table</div>
+        <div class="big">${tables}</div>
+      </div>
+    `;
+    return;
+  }
+
+  result.innerHTML = `
+    <div class="result-card">
+      <div class="muted">We found ${combined.length} matches.</div>
+      <div class="matches">
+        ${combined.map(entry => `
+          <div class="match"><strong>${entry.name}</strong><br><span class="muted">${entry.tables.join(" / ")}</span></div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function clearSearch() {
+  document.getElementById("nameInput").value = "";
+  document.getElementById("result").innerHTML = "";
+  document.getElementById("nameInput").focus();
+}
+
+function renderTables() {
+  const container = document.getElementById("tablesContainer");
+  const html = Object.entries(seating).map(([table, names]) => `
+    <div class="table-card">
+      <h3>${table}</h3>
+      <ul>
+        ${names.map(name => `<li>${name}</li>`).join("")}
+      </ul>
+    </div>
+  `).join("");
+  container.innerHTML = html;
+}
+
+document.getElementById("nameInput").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") findSeat();
+});
+
+renderTables();
+</script>
+</body>
+</html>
